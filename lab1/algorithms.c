@@ -1,19 +1,17 @@
 #include <math.h>
 #include <stdlib.h>
 
-#include "line.h"
-#include "raster.h"
+#include "algorithms.h"
 
-const LineFn line_algs[NALG] = { dda_sym, dda_asym, bresenham_line, wu_line };
-const char *const line_alg_names[NALG] = { "DDA (symmetric)", "DDA (simple)",
-                                           "Bresenham", "Wu" };
+void (*putpixel)(int x, int y, unsigned color);
 
 static int round_int(double v)
 {
     return (int)floor(v + 0.5);
 }
 
-/* Symmetric DDA: N = max(|Px|, |Py|), both coordinates step by Px/N, Py/N */
+/* Symmetric DDA: N = max(|Px|, |Py|),
+   x(i+1) = x(i) + Px/N,  y(i+1) = y(i) + Py/N */
 void dda_sym(int x1, int y1, int x2, int y2, unsigned color)
 {
     int px = x2 - x1, py = y2 - y1;
@@ -33,7 +31,7 @@ void dda_sym(int x1, int y1, int x2, int y2, unsigned color)
     }
 }
 
-/* Simple (non-symmetric) DDA: step 1 along the major axis,
+/* Non-symmetric DDA: step 1 along the major axis,
    Py/Px (or Px/Py) along the other one */
 void dda_asym(int x1, int y1, int x2, int y2, unsigned color)
 {
@@ -61,9 +59,9 @@ void dda_asym(int x1, int y1, int x2, int y2, unsigned color)
     }
 }
 
-/* Bresenham, integers only. First octant:
+/* Bresenham line, integers only. First octant:
    d1 = 2Py, d2 = 2(Py - Px), E = d1 - Px;
-   E > 0: E += d2, y++   else: E += d1.
+   E > 0: E += d2, y++   otherwise: E += d1.
    Other octants: swap the axes and use step signs sx, sy. */
 void bresenham_line(int x1, int y1, int x2, int y2, unsigned color)
 {
@@ -103,6 +101,17 @@ void bresenham_line(int x1, int y1, int x2, int y2, unsigned color)
     }
 }
 
+/* color with intensity 0..1 on a white background */
+static unsigned shade(unsigned color, double intensity)
+{
+    int r = (color >> 16) & 255, g = (color >> 8) & 255, b = color & 255;
+
+    r = (int)(255 - (255 - r) * intensity + 0.5);
+    g = (int)(255 - (255 - g) * intensity + 0.5);
+    b = (int)(255 - (255 - b) * intensity + 0.5);
+    return RGBC(r, g, b);
+}
+
 static void wu_plot(int steep, int x, int y, unsigned color, double intensity)
 {
     if (steep)
@@ -140,5 +149,32 @@ void wu_line(int x1, int y1, int x2, int y2, unsigned color)
         wu_plot(steep, x, yi, color, 1.0 - f);
         wu_plot(steep, x, yi + 1, color, f);
         y += k;
+    }
+}
+
+/* Bresenham circle. The second octant from (0, R) until x = y,
+   the other seven by symmetry.
+   D = 3 - 2R;  D <= 0: next is S(x+1, y),   D += 4x + 6
+                D >  0: next is T(x+1, y-1), D += 4(x - y) + 10 */
+void bresenham_circle(int xc, int yc, int r, unsigned color)
+{
+    int x = 0, y = r, d = 3 - 2 * r;
+
+    while (x <= y) {
+        putpixel(xc + x, yc + y, color);
+        putpixel(xc + y, yc + x, color);
+        putpixel(xc + y, yc - x, color);
+        putpixel(xc + x, yc - y, color);
+        putpixel(xc - x, yc - y, color);
+        putpixel(xc - y, yc - x, color);
+        putpixel(xc - y, yc + x, color);
+        putpixel(xc - x, yc + y, color);
+        if (d <= 0) {
+            d += 4 * x + 6;
+        } else {
+            d += 4 * (x - y) + 10;
+            y--;
+        }
+        x++;
     }
 }
