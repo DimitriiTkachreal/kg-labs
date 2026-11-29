@@ -3,15 +3,21 @@
     "tasks": [
         {
             "label": "build",
-            "type": "shell",
-            "command": "${fileDirname}\\build.cmd",
-            "problemMatcher": ["$gcc"],
+            "type": "process",
+            "command": "C:/msys64/mingw64/bin/gcc.exe",
+            "args": [
+                "-O2", "-Wall", "-g", "-mwindows",
+                "-o", "${relativeFileDirname}.exe",
+                "*.c", "-lgdi32", "-lm"
+            ],
+            "options": { "cwd": "${fileDirname}" },
+            "problemMatcher": { "base": "$gcc", "fileLocation": ["relative", "${fileDirname}"] },
             "group": { "kind": "build", "isDefault": true }
         },
         {
             "label": "run",
-            "type": "shell",
-            "command": "${fileDirname}\\${relativeFileDirname}.exe",
+            "type": "process",
+            "command": "${fileDirname}/${relativeFileDirname}.exe",
             "options": { "cwd": "${fileDirname}" },
             "dependsOn": "build",
             "problemMatcher": []
