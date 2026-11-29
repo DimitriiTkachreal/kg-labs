@@ -23,7 +23,7 @@ static HWND wnd, out_box, status_box;
 /* ======================================================= screen output */
 
 #define PANEL_W 200      /* control panel width */
-#define OUT_H   130      /* text output height */
+#define OUT_H   170      /* text output height */
 #define MAX_N   64
 
 static unsigned *frame;          /* pixels of the drawing area */
@@ -146,12 +146,7 @@ static void put_count(int x, int y, unsigned c)
     b_count++;
 }
 
-/* no output at all: measures the algorithm itself */
-static void put_none(int x, int y, unsigned c)
-{
-    (void)x; (void)y; (void)c;
-}
-
+/* output into a raster in memory */
 static void put_raster(int x, int y, unsigned c)
 {
     b_raster[y][x] = c;
@@ -220,7 +215,7 @@ static double time_screen(LineFn line, int k, HDC hdc)
 
 static void benchmark(int k, char *out, int size)
 {
-    double t_none[NALG], t_raster[NALG], t_screen[NALG];
+    double t_raster[NALG], t_screen[NALG];
     unsigned long pixels[NALG];
     int saved_n = N, a, len;
     double saved_x = view_x, saved_y = view_y;
@@ -232,9 +227,6 @@ static void benchmark(int k, char *out, int size)
         b_count = 0;
         draw_set(alg_fn[a]);
         pixels[a] = b_count;
-
-        putpixel = put_none;
-        t_none[a] = time_set(alg_fn[a], k);
 
         putpixel = put_raster;
         t_raster[a] = time_set(alg_fn[a], k);
@@ -251,16 +243,18 @@ static void benchmark(int k, char *out, int size)
     ReleaseDC(wnd, hdc);
 
     len = snprintf(out, size,
-                   "Benchmark: %d segments in %dx%d, K = %d passes. "
-                   "None/Raster: best of %d runs. Ratio = Raster / Raster of Bresenham\r\n"
-                   "%-21s%10s%11s%12s%12s%10s%7s\r\n",
-                   B_SEGS, B_SIZE, B_SIZE, k, B_TRIES, "Algorithm", "Pixels", "None, ms",
+                   "Benchmark: %d segments in %dx%d, each drawn K = %d times.\r\n"
+                   "Raster: into an array in memory, best of %d runs. "
+                   "Screen: in the window with N = 1, including clearing and copying.\r\n"
+                   "Ratio = Raster / Raster of Bresenham.\r\n"
+                   "%-21s%10s%12s%12s%10s%7s\r\n",
+                   B_SEGS, B_SIZE, B_SIZE, k, B_TRIES, "Algorithm", "Pixels",
                    "Raster, ms", "Screen, ms", "ns/pixel", "Ratio");
     for (a = 0; a < NALG; a++)
         len += snprintf(out + len, size - len,
-                        "%-21s%10lu%11.2f%12.2f%12.2f%10.2f%7.2f\r\n",
+                        "%-21s%10lu%12.2f%12.2f%10.2f%7.2f\r\n",
                         alg_name[a], pixels[a] * (unsigned long)k,
-                        t_none[a] * 1e3, t_raster[a] * 1e3, t_screen[a] * 1e3,
+                        t_raster[a] * 1e3, t_screen[a] * 1e3,
                         t_raster[a] * 1e9 / ((double)pixels[a] * k),
                         t_raster[a] / t_raster[2]);
 }

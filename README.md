@@ -41,5 +41,5 @@ Controls:
 - **All algorithms** - the same test segments drawn by each algorithm, and a circle
 - **Line**, **Circle** - draw with the coordinates entered on the panel
 - **First and last name** - drawn with the selected line algorithm
-- **Benchmark** - 1000 random segments drawn K times: without output, into a memory raster, and to the screen
+- **Benchmark** - 1000 random segments drawn K times into a raster in memory and to the screen
 - mouse wheel - zoom, left button drag - move, **Reset view** - back to N = 8
