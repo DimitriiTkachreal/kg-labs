@@ -350,30 +350,38 @@ static void show_status(void)
     SetWindowTextA(status_box, b);
 }
 
-static int get_int(int id, int def)
+#define MAX_COORD 10000
+#define MAX_K     10000
+
+/* reads a number from a field and keeps it in [lo, hi];
+   a wrong or out of range value is corrected in the field too */
+static int get_int(int id, int def, int lo, int hi)
 {
     BOOL ok;
     int v = (int)GetDlgItemInt(wnd, id, &ok, TRUE);
-    return ok ? v : def;
+
+    if (!ok)
+        v = def;
+    if (v < lo) v = lo;
+    if (v > hi) v = hi;
+    SetDlgItemInt(wnd, id, v, TRUE);
+    return v;
 }
 
 static void read_inputs(void)
 {
-    N = get_int(ID_N, N);
-    if (N < 1) N = 1;
-    if (N > MAX_N) N = MAX_N;
+    N = get_int(ID_N, N, 1, MAX_N);
     grid = IsDlgButtonChecked(wnd, ID_GRID) == BST_CHECKED;
     alg = (int)SendDlgItemMessageA(wnd, ID_ALG, CB_GETCURSEL, 0, 0);
     if (alg < 0) alg = 2;
-    lx1 = get_int(ID_X1, lx1);
-    ly1 = get_int(ID_Y1, ly1);
-    lx2 = get_int(ID_X2, lx2);
-    ly2 = get_int(ID_Y2, ly2);
-    cx = get_int(ID_XC, cx);
-    cy = get_int(ID_YC, cy);
-    cr = abs(get_int(ID_R, cr));
-    passes = get_int(ID_K, passes);
-    if (passes < 1) passes = 1;
+    lx1 = get_int(ID_X1, lx1, -MAX_COORD, MAX_COORD);
+    ly1 = get_int(ID_Y1, ly1, -MAX_COORD, MAX_COORD);
+    lx2 = get_int(ID_X2, lx2, -MAX_COORD, MAX_COORD);
+    ly2 = get_int(ID_Y2, ly2, -MAX_COORD, MAX_COORD);
+    cx = get_int(ID_XC, cx, -MAX_COORD, MAX_COORD);
+    cy = get_int(ID_YC, cy, -MAX_COORD, MAX_COORD);
+    cr = get_int(ID_R, cr, 0, MAX_COORD);
+    passes = get_int(ID_K, passes, 1, MAX_K);
 }
 
 static HWND add_control(const char *cls, const char *text, DWORD style, DWORD ex,
