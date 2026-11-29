@@ -6,52 +6,40 @@ Lab assignments for the Computer Graphics course, KPI, group KV-41.
 |-----|-------|
 | [lab1](lab1) | Rasterization of lines and circles: DDA, Bresenham, Wu |
 
-Everything is plain C with the Win32 API, no third-party libraries.
+Plain C and the Win32 API, no third-party libraries.
 
 ## Requirements
 
 - Windows
-- MinGW-w64 gcc (I use the one from [MSYS2](https://www.msys2.org/), `pacman -S mingw-w64-x86_64-gcc`)
+- MinGW-w64 gcc, e.g. from [MSYS2](https://www.msys2.org/): `pacman -S mingw-w64-x86_64-gcc`
 
-`windows.h` and `gdi32` come with MinGW, they are just the import headers/libs for the Windows API.
+`windows.h` and `gdi32` ship with MinGW, they are the headers and import library of the Windows API.
 
 ## Build and run
 
 ```
 cd lab1
-build.cmd
+gcc -O2 -Wall -mwindows -o lab1.exe *.c -lgdi32 -lm
 lab1.exe
 ```
 
-or by hand:
-
-```
-gcc -O2 -Wall -mwindows -o lab1.exe main.c canvas.c raster.c line.c circle.c font.c bench.c -lgdi32 -lm
-```
-
-In VS Code (with the C/C++ extension): open any `.c` file of a lab, `Ctrl+Shift+B` builds it,
-the `run` task builds and starts it, `F5` starts it under gdb.
+In VS Code with the C/C++ extension: open any `.c` file of a lab, then
+`Ctrl+Shift+B` builds it, the `run` task builds and starts it, `F5` starts it under gdb.
 
 ## Lab 1
 
-All drawing goes through one `putpixel` function that writes into a memory buffer;
-the buffer is copied to the window once per frame. GDI drawing calls are not used for the picture.
-One logical pixel is shown as an N x N square, so the steps of each algorithm are visible.
+| File | Contents |
+|------|----------|
+| `algorithms.c` | `putpixel`, symmetric and non-symmetric DDA, Bresenham line, Wu line, Bresenham circle |
+| `main.c` | window, pseudo-pixel output, name drawing, benchmark |
 
-| File | What's inside |
-|------|---------------|
-| `raster.c` | `putpixel` pointer, color shading for Wu |
-| `line.c` | symmetric DDA, simple DDA, Bresenham, Wu |
-| `circle.c` | Bresenham circle |
-| `font.c` | first and last name drawn with line segments |
-| `canvas.c` | pixel buffer, pseudo-pixels, grid |
-| `bench.c` | speed test of the line algorithms |
-| `main.c` | window, controls, mouse handling |
+The picture is made only with `putpixel`. Each logical pixel is drawn as an N x N square
+in a memory buffer, and the buffer is copied to the window once per frame.
 
 Controls:
 
-- **All algorithms** - the same test lines drawn by each algorithm, plus a circle
-- **Line / Circle** - draw with the coordinates from the panel
-- **Name** - name drawn with the selected line algorithm
-- **Benchmark** - draws 1000 random segments K times: without output, into a memory raster, and to the screen
-- mouse wheel - zoom, left button drag - pan, **Reset view** - back to N = 8
+- **All algorithms** - the same test segments drawn by each algorithm, and a circle
+- **Line**, **Circle** - draw with the coordinates entered on the panel
+- **First and last name** - drawn with the selected line algorithm
+- **Benchmark** - 1000 random segments drawn K times: without output, into a memory raster, and to the screen
+- mouse wheel - zoom, left button drag - move, **Reset view** - back to N = 8
