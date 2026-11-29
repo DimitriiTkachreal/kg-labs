@@ -93,7 +93,7 @@ static void copy_to_window(HDC hdc)
 /* Letters are line segments in an 8 x 12 cell: {count, {x1, y1, x2, y2}...} */
 typedef struct { int n; signed char seg[7][4]; } Letter;
 
-static const Letter letter_D  = { 6, { {2, 0, 7, 0}, {2, 0, 1, 10}, {7, 0, 7, 10},
+static const Letter letter_D  = { 6, { {1, 0, 7, 0}, {1, 0, 1, 10}, {7, 0, 7, 10},
                                        {0, 10, 8, 10}, {0, 10, 0, 13}, {8, 10, 8, 13} } };
 static const Letter letter_I  = { 3, { {4, 0, 4, 12}, {2, 0, 6, 0}, {2, 12, 6, 12} } };
 static const Letter letter_M  = { 4, { {0, 12, 0, 0}, {0, 0, 4, 7}, {4, 7, 8, 0},
@@ -137,12 +137,19 @@ static void draw_name(LineFn line)
 
 static int b_set[B_SEGS][4];
 static unsigned b_raster[B_SIZE + 1][B_SIZE + 1];
-static volatile unsigned long b_count;
+static unsigned long b_count;
 
-static void put_none(int x, int y, unsigned c)
+/* only counts pixels, used once before timing */
+static void put_count(int x, int y, unsigned c)
 {
     (void)x; (void)y; (void)c;
     b_count++;
+}
+
+/* no output at all: measures the algorithm itself */
+static void put_none(int x, int y, unsigned c)
+{
+    (void)x; (void)y; (void)c;
 }
 
 static void put_raster(int x, int y, unsigned c)
@@ -221,10 +228,12 @@ static void benchmark(int k, char *out, int size)
 
     make_set();
     for (a = 0; a < NALG; a++) {
-        putpixel = put_none;
+        putpixel = put_count;
         b_count = 0;
         draw_set(alg_fn[a]);
         pixels[a] = b_count;
+
+        putpixel = put_none;
         t_none[a] = time_set(alg_fn[a], k);
 
         putpixel = put_raster;
@@ -242,9 +251,10 @@ static void benchmark(int k, char *out, int size)
     ReleaseDC(wnd, hdc);
 
     len = snprintf(out, size,
-                   "Benchmark: %d segments in %dx%d, K = %d passes\r\n"
+                   "Benchmark: %d segments in %dx%d, K = %d passes. "
+                   "None/Raster: best of %d runs. Ratio = Raster / Raster of Bresenham\r\n"
                    "%-21s%10s%11s%12s%12s%10s%7s\r\n",
-                   B_SEGS, B_SIZE, B_SIZE, k, "Algorithm", "Pixels", "None, ms",
+                   B_SEGS, B_SIZE, B_SIZE, k, B_TRIES, "Algorithm", "Pixels", "None, ms",
                    "Raster, ms", "Screen, ms", "ns/pixel", "Ratio");
     for (a = 0; a < NALG; a++)
         len += snprintf(out + len, size - len,
@@ -265,15 +275,16 @@ enum {
 enum { SCENE_ALL, SCENE_LINE, SCENE_CIRCLE, SCENE_NAME };
 
 static int scene = SCENE_ALL, alg = 2, grid = 1, passes = 100;
-static int lx1 = 3, ly1 = 3, lx2 = 60, ly2 = 25;   /* line */
+static int lx1 = 3, ly1 = 3, lx2 = 61, ly2 = 32;   /* line */
 static int cx = 40, cy = 30, cr = 25;              /* circle */
 static int dragging, mouse_x, mouse_y;
 
 static void draw_scene(void)
 {
-    /* segments in different directions */
+    /* segments in different directions; the first three have slope 1/2 or 2,
+       where rounding in DDA and the choice in Bresenham give different pixels */
     static const int test[4][4] = {
-        {1, 2, 22, 10}, {1, 13, 8, 34}, {22, 34, 2, 24}, {24, 14, 18, 30}
+        {1, 2, 21, 12}, {1, 14, 11, 34}, {22, 34, 2, 24}, {24, 14, 18, 30}
     };
     static const unsigned color[NALG] = {
         BLACK, RGBC(0, 0, 200), RGBC(200, 0, 0), BLACK
@@ -288,7 +299,6 @@ static void draw_scene(void)
             for (i = 0; i < 4; i++)
                 alg_fn[a](a * 25 + test[i][0], test[i][1],
                           a * 25 + test[i][2], test[i][3], color[a]);
-        bresenham_circle(112, 18, 10, BLACK);
         break;
     case SCENE_LINE:
         alg_fn[alg](lx1, ly1, lx2, ly2, BLACK);
@@ -312,15 +322,16 @@ static void show_caption(void)
     case SCENE_ALL:
         snprintf(b, sizeof(b), "Left to right: symmetric DDA (black), non-symmetric DDA "
                  "(blue), Bresenham (red), Wu (gray shades).\r\n"
-                 "Top right: Bresenham circle, R = 10.");
+                 "The same four test segments for each algorithm, N = %d px", N);
         break;
     case SCENE_LINE:
         snprintf(b, sizeof(b), "Line (%d, %d) - (%d, %d), %s, N = %d px",
                  lx1, ly1, lx2, ly2, alg_name[alg], N);
         break;
     case SCENE_CIRCLE:
-        snprintf(b, sizeof(b), "Bresenham circle: center (%d, %d), R = %d, N = %d px",
-                 cx, cy, cr, N);
+        snprintf(b, sizeof(b), "Bresenham circle: center (%d, %d), R = %d, N = %d px\r\n"
+                 "(the circle always uses Bresenham, the line algorithm list "
+                 "does not apply)", cx, cy, cr, N);
         break;
     default:
         snprintf(b, sizeof(b), "First and last name, %s, N = %d px", alg_name[alg], N);
