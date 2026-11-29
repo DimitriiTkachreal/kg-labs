@@ -1,0 +1,20 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "build",
+            "type": "shell",
+            "command": "${fileDirname}\\build.cmd",
+            "problemMatcher": ["$gcc"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "run",
+            "type": "shell",
+            "command": "${fileDirname}\\${relativeFileDirname}.exe",
+            "options": { "cwd": "${fileDirname}" },
+            "dependsOn": "build",
+            "problemMatcher": []
+        }
+    ]
+}
