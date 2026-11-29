@@ -38,7 +38,7 @@ in a memory buffer, and the buffer is copied to the window once per frame.
 
 Controls:
 
-- **All algorithms** - the same test segments drawn by each algorithm, and a circle
+- **All algorithms** - the same four test segments drawn by each line algorithm
 - **Line**, **Circle** - draw with the coordinates entered on the panel
 - **First and last name** - drawn with the selected line algorithm
 - **Benchmark** - 1000 random segments drawn K times into a raster in memory and to the screen
