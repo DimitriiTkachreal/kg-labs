@@ -12,21 +12,55 @@ Plain C and the Win32 API, no third-party libraries.
 ## Requirements
 
 - Windows
-- MinGW-w64 gcc, e.g. from [MSYS2](https://www.msys2.org/): `pacman -S mingw-w64-x86_64-gcc`
+- gcc for Windows (MinGW-w64), see below
 
 `windows.h` and `gdi32` ship with MinGW, they are the headers and import library of the Windows API.
+Nothing else is needed: no IDE, no git, no third-party libraries.
 
 ## Build and run
 
+### 1. Get the code
+
+Either `git clone https://github.com/DimitriiTkachreal/kg-labs.git`, or on the GitHub page
+press **Code - Download ZIP** and unpack the archive, e.g. to `C:\kg-labs`.
+
+### 2. Get gcc
+
+Any one of these:
+
+- **MSYS2** - install it from [msys2.org](https://www.msys2.org/), open the
+  **MSYS2 MINGW64** terminal and run `pacman -S mingw-w64-x86_64-gcc`.
+  To use gcc from the usual `cmd` as well, add `C:\msys64\mingw64\bin` to `PATH`.
+- **w64devkit** - a portable gcc, nothing to install: download `w64devkit-x64-*.exe` from
+  [github.com/skeeto/w64devkit/releases](https://github.com/skeeto/w64devkit/releases),
+  run it to unpack the folder and start `w64devkit.exe` there, it opens a terminal with gcc.
+
+`gcc --version` should print the version.
+
+### 3. Build and run
+
+In `cmd`:
+
 ```
-cd lab1
+cd C:\kg-labs\lab1
 gcc -O2 -Wall -mwindows -o lab1.exe *.c -lgdi32 -lm
 lab1.exe
+
+cd C:\kg-labs\lab2
+gcc -O2 -Wall -mwindows -o lab2.exe *.c -lgdi32 -lm
+lab2.exe
 ```
 
-The same for `lab2`.
+In the MSYS2 or w64devkit terminal the same commands work with `/` in paths, the
+program is started as `./lab1.exe` (MSYS2 writes `C:\kg-labs` as `/c/kg-labs`).
+After the build `lab1.exe` / `lab2.exe` can also be started by double click.
 
-In VS Code with the C/C++ extension: open any `.c` file of a lab, then
+`-mwindows` makes a window program without a console, `-lgdi32` links the GDI functions
+used to copy the picture to the window, `-lm` is the math library.
+
+### VS Code
+
+With the C/C++ extension: open any `.c` file of a lab, then
 `Ctrl+Shift+B` builds it, the `run` task builds and starts it, `F5` starts it under gdb.
 
 ## Lab 1
