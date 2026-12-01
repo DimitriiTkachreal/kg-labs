@@ -194,14 +194,27 @@ static void center_of_points(void)
     cy = round_int(sy / npts);
 }
 
-static void apply(Mat3 m)
+#define MAX_COORD 10000
+
+/* the transformation is not done if a point would go further than MAX_COORD,
+   otherwise repeated scaling makes the numbers too large for int */
+static int apply(Mat3 m)
 {
+    Point q[MAX_POINTS];
     int i;
 
     for (i = 0; i < npts; i++)
+        q[i] = pts[i];
+    transform_points(q, npts, m);
+    for (i = 0; i < npts; i++)
+        if (fabs(q[i].x) > MAX_COORD || fabs(q[i].y) > MAX_COORD)
+            return 0;
+    for (i = 0; i < npts; i++) {
         prev_pts[i] = pts[i];
+        pts[i] = q[i];
+    }
     has_prev = 1;
-    transform_points(pts, npts, m);
+    return 1;
 }
 
 /* ============================================================== window */
@@ -271,8 +284,6 @@ static void set_num(int id, double v)
     SetDlgItemTextA(wnd, id, b);
 }
 
-#define MAX_COORD 10000
-
 static void read_inputs(void)
 {
     N = (int)get_num(ID_N, N, 1, MAX_N);
@@ -330,7 +341,9 @@ static void transform(int id)
     snprintf(last_op + len, sizeof(last_op) - len,
              "\r\n[x* y* 1] = [P] [x y 1],  P = [%.3f %.3f %.3f; %.3f %.3f %.3f; %g %g %g]",
              r[0][0], r[0][1], r[0][2], r[1][0], r[1][1], r[1][2], r[2][0], r[2][1], r[2][2]);
-    apply(r);
+    if (!apply(r))
+        snprintf(last_op, sizeof(last_op),
+                 "Not done: a point would be further than %d from the origin", MAX_COORD);
 }
 
 static HWND add_control(const char *cls, const char *text, DWORD style, DWORD ex,
