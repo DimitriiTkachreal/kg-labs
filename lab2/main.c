@@ -224,7 +224,8 @@ static void show_info(void)
                    alg_name[alg], npts, npts - 1, curve_steps(pts), N);
     for (i = 0; i < npts; i++)
         len += snprintf(b + len, sizeof(b) - len, "P%d(%.1f, %.1f)  ", i, pts[i].x, pts[i].y);
-    len += snprintf(b + len, sizeof(b) - len, "\r\n%s", last_op);
+    if (last_op[0])
+        len += snprintf(b + len, sizeof(b) - len, "\r\n%s", last_op);
     snprintf(b + len, sizeof(b) - len, "\r\nBlack - curve, gray - control polygon, "
              "blue - control points, green - (x0, y0), pink - before last transformation");
     SetWindowTextA(out_box, b);
@@ -587,7 +588,9 @@ static LRESULT CALLBACK wnd_proc(HWND hw, UINT msg, WPARAM wp, LPARAM lp)
         int mx = (short)LOWORD(lp), my = (short)HIWORD(lp);
         if (mx >= PANEL_W && my < frame_h && npts < MAX_POINTS) {
             set_point(npts, mx, my);
-            npts++;
+            /* a second click on the same pixel does not add a copy */
+            if (pts[npts].x != pts[npts - 1].x || pts[npts].y != pts[npts - 1].y)
+                npts++;
             redraw();
         }
         return 0;
