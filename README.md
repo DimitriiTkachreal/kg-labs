@@ -6,6 +6,8 @@ Lab assignments for the Computer Graphics course, KPI, group KV-41.
 |-----|-------|
 | [lab1](lab1) | Rasterization of lines and circles: DDA, Bresenham, Wu |
 | [lab2](lab2) | Bezier curve, rotation, scaling, reflection and translation |
+| [lab3](lab3) | Filling of regions: recursive seed fill, line by line seed fill, parity, YX |
+| [lab4](lab4) | Fractals: Cantor, Koch, Minkowski, tree, Sierpinski, Julia, Mandelbrot, height map, fern |
 
 Plain C and the Win32 API, no third-party libraries.
 
@@ -49,11 +51,19 @@ lab1.exe
 cd C:\kg-labs\lab2
 gcc -O2 -Wall -mwindows -o lab2.exe *.c -lgdi32 -lm
 lab2.exe
+
+cd C:\kg-labs\lab3
+gcc -O2 -Wall -mwindows -o lab3.exe *.c -lgdi32 -lm
+lab3.exe
+
+cd C:\kg-labs\lab4
+gcc -O2 -Wall -mwindows -o lab4.exe *.c -lgdi32 -lm
+lab4.exe
 ```
 
 In the MSYS2 or w64devkit terminal the same commands work with `/` in paths, the
 program is started as `./lab1.exe` (MSYS2 writes `C:\kg-labs` as `/c/kg-labs`).
-After the build `lab1.exe` / `lab2.exe` can also be started by double click.
+After the build `lab1.exe` ... `lab4.exe` can also be started by double click.
 
 `-mwindows` makes a window program without a console, `-lgdi32` links the GDI functions
 used to copy the picture to the window, `-lm` is the math library.
@@ -101,3 +111,46 @@ Controls:
 - **Rotate**, **Scale** - about point (x0, y0), **Reflect** - in the x or y axis, **Translate** - by (dx, dy)
 - **Before last transformation** - the previous position of the curve in pink
 - mouse wheel - zoom, left button drag - move, **Reset view** - back to N = 4
+
+## Lab 3
+
+| File | Contents |
+|------|----------|
+| `fill.c` | `putpixel`, `getpixel`, Bresenham line, recursive seed fill, line by line seed fill, parity fill with `Link`, YX fill |
+| `main.c` | window, pseudo-pixel output, regions, name, speed comparison |
+
+The raster is 240 x 150 logical pixels, (0, 0) is the lower left pixel, y goes up.
+A region is given by its contour of black pixels: a polygon with 10 vertices and an
+arbitrary contour (closed curve with an elliptic hole). Each algorithm fills with its own colour.
+The seed fills are recursive and run in a thread with a 256 MB stack.
+
+Controls:
+
+- **Region**, **Algorithm** - what to fill and how, **Fill region** - fill it
+- **Clear fill** - contours only, **Erase region contour** - delete the selected region,
+  **Default regions** - back to the initial regions
+- left button click - seed point of the selected region
+- right button - polygon: add a vertex; arbitrary contour: hold and draw a closed loop
+- **Compare speed** - every algorithm fills the selected region K times, in the raster
+  and with output to the window
+- mouse wheel - zoom, left button drag - move, **Reset view** - back to N = 4
+
+## Lab 4
+
+| File | Contents |
+|------|----------|
+| `fractal.c` | `putpixel`, Bresenham line, Cantor set, Koch curve and snowflake, Minkowski island, ice square, fractal tree, Sierpinski carpet and napkin, Julia and Mandelbrot sets, height map (diamond-square, 2D and 3D with the floating horizon), Barnsley fern |
+| `main.c` | window, pseudo-pixel output, name, parameters of the fractals |
+
+The raster is 500 x 340 logical pixels, (0, 0) is the lower left pixel, y goes up.
+The fractals are in the lower 500 x 320 part, the name is above them.
+
+Controls:
+
+- **Fractal** - the fractal is built at once when it is selected
+- parameter fields (order p, levels, angles, Kmax, c = a + ib, roughness H, seed, number of points),
+  **Draw** - build with them, **Default parameters** - back to the initial values
+- **Default area** - initial area of the plane for Julia and Mandelbrot
+- right button (Julia, Mandelbrot) - the point becomes the centre, the plane is zoomed in x2,
+  Ctrl + right button - zoomed out x2
+- mouse wheel - zoom N, left button drag - move, **Reset view** - back to N = 2
